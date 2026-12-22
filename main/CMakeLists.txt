@@ -3,4 +3,5 @@ idf_component_register(SRCS "main.cpp"
                     REQUIRES
                         board_config
                         esp_rgb_driver
+                        esp_pzem_driver
 )
