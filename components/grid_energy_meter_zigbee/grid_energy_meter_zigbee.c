@@ -21,7 +21,7 @@
 #define POLL_PERIOD_MS  5000
 #define RETRY_US        (5 * 1000 * 1000)
 
-static const char *TAG = "GRID_MON_ZB";
+static const char *TAG = "GEM_ZB";
 static esp_timer_handle_t s_retry_timer;
 
 /* ---------- RGB: Zigbee -> LED ---------- */
