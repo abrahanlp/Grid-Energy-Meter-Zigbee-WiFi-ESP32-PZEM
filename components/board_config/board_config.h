@@ -14,6 +14,6 @@ static const gpio_num_t BOARD_PZEM_TX       = GPIO_NUM_3;
 static const uart_port_t BOARD_PZEM_UART    = UART_NUM_1;
 
 // ZIGBEE reset button
-//static const gpio_num_t BOARD_ZB_RESET      = GPIO_NUM_9;
+static const gpio_num_t BOARD_SWITCH_0      = GPIO_NUM_9;
 
 #endif

@@ -13,6 +13,7 @@
 #include "board_config.h"
 #include "esp_pzem_driver.h"
 #include "esp_rgb_driver.h"
+#include "esp_switch_driver.h"
 #include "zigbee_endpoint_energy.h"
 #include "zigbee_endpoint_rgb.h"
 
@@ -23,6 +24,12 @@
 
 static const char *TAG = "GEM_ZB";
 static esp_timer_handle_t s_retry_timer;
+
+static void on_switch_event(gpio_num_t pin, esp_switch_event_t event, void *arg)
+{
+    ESP_LOGI(TAG, "Switch GPIO %d: %s press", pin, event == ESP_SWITCH_EVENT_LONG_PRESS ? "long" : "short");
+    // TODO On long press delete Zigbee bind
+}
 
 /* ---------- RGB: Zigbee -> LED ---------- */
 
@@ -181,6 +188,7 @@ esp_err_t grid_energy_meter_zigbee_init(void)
     ESP_RETURN_ON_ERROR(nvs_flash_init(), TAG, "nvs");
     ESP_RETURN_ON_ERROR(nvs_flash_init_partition("zb_storage"), TAG, "zb_storage");
 
+    ESP_RETURN_ON_ERROR(esp_switch_driver_init(BOARD_SWITCH_0, 1000, on_switch_event, NULL), TAG, "switch");
     ESP_RETURN_ON_ERROR(esp_pzem_driver_init(BOARD_PZEM_UART, BOARD_PZEM_TX, BOARD_PZEM_RX), TAG, "pzem");
     ESP_RETURN_ON_ERROR(esp_rgb_driver_init(BOARD_LED_GPIO, BOARD_LED_COUNT), TAG, "rgb");
 
@@ -194,5 +202,6 @@ esp_err_t grid_energy_meter_zigbee_init(void)
         xTaskCreate(meter_task, "meter", 4096, NULL, 4, NULL) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
+
     return ESP_OK;
 }
