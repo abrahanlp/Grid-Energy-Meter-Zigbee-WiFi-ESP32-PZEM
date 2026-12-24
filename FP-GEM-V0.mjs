@@ -44,11 +44,6 @@ for (const expose of meter.exposes) {
         }
 
         expose.withHomeAssistant(homeAssistantOptions);
-
-        if (expose.homeassistant) {
-            delete expose.homeassistant.entityCategory;
-            delete expose.homeassistant.entity_category;
-        }
     }
 }
 
