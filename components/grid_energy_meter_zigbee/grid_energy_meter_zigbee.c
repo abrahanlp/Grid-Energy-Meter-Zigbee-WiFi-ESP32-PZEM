@@ -25,10 +25,34 @@
 static const char *TAG = "GEM_ZB";
 static esp_timer_handle_t s_retry_timer;
 
+static void factory_reset(void *arg)
+{
+    ESP_LOGW(TAG, "Forgetting Zigbee network and restarting");
+    esp_zigbee_factory_reset();
+}
+
 static void on_switch_event(gpio_num_t pin, esp_switch_event_t event, void *arg)
 {
-    ESP_LOGI(TAG, "Switch GPIO %d: %s press", pin, event == ESP_SWITCH_EVENT_LONG_PRESS ? "long" : "short");
-    // TODO On long press delete Zigbee bind
+    ESP_LOGD(TAG, "Switch %s press", event == ESP_SWITCH_EVENT_LONG_PRESS ? "long" : "short");
+
+    switch(event)
+    {
+    case ESP_SWITCH_EVENT_SHORT_PRESS:
+        /* code */
+        break;
+    
+    case ESP_SWITCH_EVENT_LONG_PRESS:
+    {
+        esp_err_t err = esp_zigbee_task_queue_post(factory_reset, NULL);
+        
+        if(err != ESP_OK){
+            ESP_LOGE(TAG, "Failed to queue Zigbee factory reset: %s", esp_err_to_name(err));
+        }
+        break;
+    }
+    default:
+        break;
+    }
 }
 
 /* ---------- RGB: Zigbee -> LED ---------- */
