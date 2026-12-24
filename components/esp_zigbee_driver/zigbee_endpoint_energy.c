@@ -174,9 +174,9 @@ esp_err_t zigbee_endpoint_energy_update(const zigbee_energy_data_t *data)
         return ESP_ERR_INVALID_STATE;
     }
 
-    ESP_LOGD(TAG, "%.0f V  %.3f A  %.0f W  %.3f kWh  %.2f Hz  PF %.2f",
-                     data->voltage, data->current, data->power, data->energy,
-                     data->frequency, data->power_factor);
+    ESP_LOGD(TAG, "%.0f V  %.3f A  %.2f Hz  PF %.2f %.0f W  %.3f kWh  ",
+                     data->voltage, data->current, data->frequency, 
+                     data->power_factor, data->power, data->energy);
 
     uint16_t voltage = (uint16_t)lroundf(data->voltage * 10);
     uint16_t current = (uint16_t)lroundf(data->current * 100);
