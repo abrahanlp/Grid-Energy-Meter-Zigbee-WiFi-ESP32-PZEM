@@ -52,6 +52,7 @@ export default {
     model: 'FP-GEM-V0',
     vendor: 'FaultyProject',
     description: 'Grid energy meter with RGB LED',
+    "supports_ota": true,
     extend: [
         m.deviceEndpoints({
             endpoints: {reset: 1, led: 2},

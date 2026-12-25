@@ -16,6 +16,7 @@
 #include "esp_switch_driver.h"
 #include "zigbee_endpoint_energy.h"
 #include "zigbee_endpoint_rgb.h"
+#include "zigbee_ota.h"
 
 #define ENDPOINT_ENERGY 1
 #define ENDPOINT_RGB    2
@@ -79,9 +80,14 @@ static void on_rgb_change(bool on, uint8_t r, uint8_t g, uint8_t b)
 
 static void zcl_action_handler(ezb_zcl_core_action_callback_id_t id, void *message)
 {
+    if(zb_ota_handle_action(id, message)){
+        return;
+    }
+
     if(id != EZB_ZCL_CORE_SET_ATTR_VALUE_CB_ID || !message){
         return;
     }
+
     const ezb_zcl_set_attr_value_message_t *msg = message;
     if(!zigbee_endpoint_rgb_handle_set_attr(msg)){
         zigbee_endpoint_energy_handle_set_attr(msg);
@@ -120,6 +126,7 @@ static bool app_signal_handler(const ezb_app_signal_t *signal)
         }else if(type == EZB_BDB_SIGNAL_DEVICE_FIRST_START){
             steer();
         }else{
+            zb_ota_confirm_image();
             ESP_LOGI(TAG, "Rejoined network");
         }
         return true;
@@ -128,6 +135,7 @@ static bool app_signal_handler(const ezb_app_signal_t *signal)
     case EZB_BDB_SIGNAL_STEERING: {
         const ezb_bdb_signal_simple_params_t *p = ezb_app_signal_get_params(signal);
         if(p->status == EZB_BDB_STATUS_SUCCESS){
+            zb_ota_confirm_image();
             ESP_LOGI(TAG, "Joined network");
         }else{
             ESP_LOGW(TAG, "No network found, retrying");
@@ -158,12 +166,16 @@ static void zigbee_task(void *arg)
     };
     ESP_ERROR_CHECK(esp_zigbee_init(&config));
 
+    // TODO Update to 2.1.1 Zigbee SDK
     //ezb_secur_set_kn_method_enabled(EZB_SECUR_KN_METHOD_ECSPEKE_CURVE25519_AESMMO, false);
     //ezb_secur_set_kn_method_enabled(EZB_SECUR_KN_METHOD_ECSPEKE_CURVE25519_SHA256, false);
 
     ezb_af_device_desc_t device = ezb_af_create_device_desc();
     ESP_ERROR_CHECK(zigbee_endpoint_energy_create(device, ENDPOINT_ENERGY));
     ESP_ERROR_CHECK(zigbee_endpoint_rgb_create(device, ENDPOINT_RGB, on_rgb_change));
+
+    ESP_ERROR_CHECK(zb_ota_add_cluster(ezb_af_device_get_endpoint_desc(device, ENDPOINT_ENERGY)));
+
     ESP_ERROR_CHECK(esp_zigbee_err_to_esp(ezb_af_device_desc_register(device)));
 
     ezb_zcl_core_action_handler_register(zcl_action_handler);
