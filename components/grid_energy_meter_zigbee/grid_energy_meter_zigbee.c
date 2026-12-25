@@ -158,6 +158,9 @@ static void zigbee_task(void *arg)
     };
     ESP_ERROR_CHECK(esp_zigbee_init(&config));
 
+    //ezb_secur_set_kn_method_enabled(EZB_SECUR_KN_METHOD_ECSPEKE_CURVE25519_AESMMO, false);
+    //ezb_secur_set_kn_method_enabled(EZB_SECUR_KN_METHOD_ECSPEKE_CURVE25519_SHA256, false);
+
     ezb_af_device_desc_t device = ezb_af_create_device_desc();
     ESP_ERROR_CHECK(zigbee_endpoint_energy_create(device, ENDPOINT_ENERGY));
     ESP_ERROR_CHECK(zigbee_endpoint_rgb_create(device, ENDPOINT_RGB, on_rgb_change));
