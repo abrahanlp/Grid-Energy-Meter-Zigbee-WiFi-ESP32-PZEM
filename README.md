@@ -4,38 +4,61 @@ This project is a single-phase grid power _Zigbee_ meter based on the **PZEM Gri
 
 The purpose of this project is to provide _Zigbee_ or _WiFi_ integration with `Home Assistant` through `Zigbee2MQTT`.
 
-## Requirements
+## Features/Requirements
 
 Having a **Grid Energy Monitor** sensor in any _Home Assistant_ setup is the first step to enabling the features of the _Energy Panel_. To accomplish this, the project must provide:
 
  * A mains power supply.
  * Measurement of the main electrical grid parameters.
  * Measurement of power and energy consumption.
- * _WiFi_ and _Zigbee_ capabilities, although concurrency is not necessary.
+ * `WiFi` and `Zigbee` capabilities, although concurrency is not necessary.
+   * **_Zigbee2MQTT_** compatible.
+   * **_ESPHome_** compatible.
  * A button for manual factory reset.
- * OTA updates.
+ * _**OTA**_ updates.
 
 ## Hardware
 
-With an _ESP32-C6_, it is possible to build a **Grid Energy Monitor** that integrates via `WiFi`, `Zigbee`, or `Thread`, besides powerful proccesing capabilities and ROM enough for mirroring the application.
+With an _ESP32-C6_, it is possible to build a **Grid Energy Monitor** that integrates via `WiFi`, `Zigbee`, or `Thread`, besides powerful processing capabilities and _ROM_ enough for mirroring the application on _OTA_ updates.
 
-## Grid-Energy-Meter-WiFi-ESP32-PZEM
+![Grid Energy Monitor diagram](./Docu/HA_Diagram-Main.webp)
 
-ESPHome's [Peacefair PZEM-004T V3 Energy Monitor](https://esphome.io/components/sensor/pzemac/) component provides the simplest `PZEM Energy Meter` _WiFi_ integration.
+### ESP32-C6 connections table
+
+|ESP32-C6|Peripheral|
+|---|---|
+| GPIO2 (UART1_RX) | PZEM TX |
+| GPIO3 (UART1_TX) | PZEM RX |
+| GPIO9 | BUTTON |
+| GPIO8 | RGB |
+
+![ESP32-C6 GEM prototype](/Docu/ESP32-C6-DevKit-PZEM-Connection.jpg)
+
+## Grid-Energy-Meter-WiFi-ESP32-PZEM _(ESPHome)_
+
+_ESPHome_'s [Peacefair PZEM-004T V3 Energy Monitor](https://esphome.io/components/sensor/pzemac/) component provides the simplest `PZEM Energy Meter` _WiFi_ integration.
 
 Many devices are capable of both _WiFi_ and _UART_, so there is little need to add further information.
 
-The following image shows a _PZEM_ with an _ESP32-C3_ installed to measure mains energy.
+The following images show a _PZEM_ with an _ESP32-C3_ prototype and a setup on a real placement to measure the mains energy.
+
+![ESP32-C3 GEM prototype](/Docu/ESP32-C3-PZEM-Proto.jpg)
 
 ![ESP32-C3 metering via ESPHome](/Docu/ESP32-C3-PZEM-Installed.jpg)
 
-The [./ESPHome/]() folder contains a ready-to-use `.yaml` configuration.
+The [./ESPHome/(TBD)]() folder contains a ready-to-use `.yaml` configuration.
+
+Regarding the _OTA_ updates there no need to add any info, as all the process in this case will be managed by _ESPHome_ itself.
 
 ## Grid-Energy-Meter-Zigbee-ESP32-PZEM
 
 ### Firmware
 
-### OTA Updates
+### _Zigbee_ OTA Updates
+
+_OTA_ updates through _Zigbee_ requires:
+ 1. Generating an image which could be sent using this protocol.
+ 1. Sending the image via _Zigbee_ on _Zigbee2MQTT_.
 
 #### Image generation
 
