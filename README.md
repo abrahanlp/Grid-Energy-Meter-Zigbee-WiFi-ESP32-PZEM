@@ -54,6 +54,14 @@ Regarding the _OTA_ updates there no need to add any info, as all the process in
 
 ### Firmware
 
+### Home-Assistant integration
+
+By adding an External Converter `.mjs` it is possible to effectively integrate the _Grid Energy Meter_ on _Home-Assistant_.
+
+![ESP32-C6 meter Zigbee Home-Assistant integration](/Docu/Zigbee2MQTT-external-converter.png)
+
+The content of this External Converter can be found in [this file](FP-GEM-V0.mjs).
+
 ### _Zigbee_ OTA Updates
 
 _OTA_ updates through _Zigbee_ requires:
