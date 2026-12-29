@@ -38,9 +38,7 @@ With an _ESP32-C6_, it is possible to build a **Grid Energy Monitor** that integ
 
 _ESPHome_'s [Peacefair PZEM-004T V3 Energy Monitor](https://esphome.io/components/sensor/pzemac/) component provides the simplest `PZEM Energy Meter` _WiFi_ integration.
 
-Many devices are capable of both _WiFi_ and _UART_, so there is little need to add further information.
-
-The following images show a _PZEM_ with an _ESP32-C3_ prototype and a setup on a real placement to measure the mains energy.
+Many devices are capable of both _WiFi_ and _UART_, so there is little need to add further information. On the image below, for example, it is showed a _PZEM_ with an _ESP32-C3_ prototype and a setup on a real placement to measure the mains energy.
 
 ![ESP32-C3 GEM prototype](/Docu/ESP32-C3-PZEM-Proto.jpg)
 
@@ -51,6 +49,8 @@ The [./ESPHome/(TBD)]() folder contains a ready-to-use `.yaml` configuration.
 Regarding the _OTA_ updates there no need to add any info, as all the process in this case will be managed by _ESPHome_ itself.
 
 ## Grid-Energy-Meter-Zigbee-ESP32-PZEM
+
+![ESP32-C6 metering via Zigbee](/Docu/ESP32-C6-PZEM-Zigbee-installed.jpg)
 
 ### Firmware
 
