@@ -54,6 +54,116 @@ Regarding the _OTA_ updates there no need to add any info, as all the process in
 
 ### Firmware
 
+The firmware is an _ESP-IDF_ application for the _ESP32-C6_. The `C++` entry point is in _main/main.cpp_ by calling `grid_energy_meter_zigbee_init()`.
+
+```mermaid
+flowchart TD
+    APP["app_main()<br/>main/main.cpp"] --> GEM["grid_energy_meter_zigbee_init()<br/>grid_energy_meter_zigbee.c"]
+
+    GEM --> SW["GPIO switch driver"]
+    GEM --> PZEM["PZEM UART driver"]
+    GEM --> RGB["RGB LED driver"]
+
+    GEM --> ZBTASK["Zigbee task"]
+    GEM --> METERTASK["Meter task"]
+
+    ZBTASK --> ZBSTACK["ESP Zigbee stack"]
+    ZBSTACK --> EP1["Endpoint 1<br/>Electrical meter"]
+    ZBSTACK --> EP2["Endpoint 2<br/>Dimmable RGB light"]
+    ZBSTACK --> OTA["OTA cluster client"]
+
+    METERTASK -->|UART1 at 9600 baud| PZEM
+    PZEM -->|Modbus RTU| DEVICE["PZEM-004T"]
+    METERTASK --> EP1
+    ZBTASK <-->|ZCL attribute callbacks| EP2
+    EP2 --> RGB
+
+    SW -->|short/long press| ZBTASK
+    OTA -->|OTA image| FLASH["Inactive OTA partition"]
+```
+
+#### Startup and tasks
+
+`grid_energy_meter_zigbee_init()` performs:
+
+1. Initializes the default NVS partition and the dedicated `zb_storage` partition.
+1. Configures GPIO9 with `esp_switch_driver`, which scans the button every 10 ms, applies debounce, and reports states. A 1-second long press is used for factory reset.
+1. Configures UART1 for the PZEM-004T at 9600 baud, 8-N-1, using GPIO2 as RX and GPIO3 as TX.
+1. Initializes the WS2812 RGB LED on GPIO8.
+1. Creates a one-shot timer to retry Zigbee network steering.
+1. Creates two FreeRTOS tasks:
+   - `zigbee`, priority 5: owns the Zigbee stack and application callbacks.
+   - `meter`, priority 4: is the only task that accesses the PZEM UART.
+
+Board pin and peripheral constants are centralized in `components/board_config/board_config.h`.
+
+#### Zigbee node and endpoints
+
+The `zigbee_task` initializes the stack as a Zigbee router, creates the application device description, and registers:
+
+- **Endpoint 1 — mains power outlet and energy meter:** exposes Electrical Measurement and Metering clusters, plus an On/Off cluster repurposed to request kWh reset.
+- **Endpoint 2 — dimmable color light:** accepts On/Off, Level Control, Hue/Saturation, and XY color attributes. The firmware converts the last-selected XY or HS color representation to RGB and sends it to the WS2812 driver.
+- **OTA client cluster:** attached to endpoint 1; it declares the current firmware version and handles Zigbee OTA downloads.
+
+The Zigbee action callback dispatches OTA messages first. ZCL Set-Attribute messages for endpoint 2 update the RGB light, while messages for the energy endpoint are checked for the kWh reset command.
+
+```mermaid
+sequenceDiagram
+    participant Z2M as Zigbee2MQTT / Coordinator
+    participant ZBS as ESP Zigbee stack
+    participant CB as ZCL callback
+    participant METER as meter_task
+    participant PZEM as PZEM-004T
+
+    ZBS->>ZBS: Network initialization / steering
+    Z2M->>ZBS: Write electrical/light attribute
+    ZBS->>CB: Set-attribute callback
+    CB->>METER: Record kWh reset request
+
+    loop Every 5 seconds
+        METER->>PZEM: Modbus read-input-registers request
+        PZEM-->>METER: 10 register values + CRC
+        METER->>ZBS: Update Zigbee electrical and metering attributes
+        ZBS-->>Z2M: Attribute reports / pollable values
+    end
+```
+
+#### PZEM measurement and kWh reset
+
+`esp_pzem_driver.c` implements the _PZEM-004T Modbus RTU_ protocol directly over _ESP-IDF_ UART. It:
+
+- Flushes UART input before each transaction.
+- Sends function `0x04` to read 10 input registers.
+- Reads the response frame, validates the Modbus CRC, and rejects timeout, invalid-response, and device-error frames.
+- Decodes voltage, current, active power, energy, frequency, power factor, and alarm state.
+- Uses function `0x42` to reset the PZEM accumulated energy.
+
+The meter task starts only after the Zigbee stack is running and polls every 5 seconds. It converts PZEM engineering units into ZCL values before updating the endpoint attributes:
+
+| ZCL cluster | Published value |
+|---|---|
+| Electrical Measurement | Voltage, RMS current, active power, frequency, power factor |
+| Metering | Active demand and cumulative summation |
+
+When a Zigbee On/Off write sets the reset attribute, `meter_task` consumes the atomic reset request, executes `esp_pzem_driver_resetkWh()`, and then clears the Zigbee On/Off attribute.
+
+#### Commissioning and network recovery
+
+The Zigbee task starts as an EZB router. On first startup it enters initialization and then network steering. On reboot it rejoins the previous network when available. If steering fails, a 5 second timer restarts the steering process. Every successful steering operation or reboot calls `zb_ota_confirm_image()` to confirm an OTA firmware image and cancel automatic rollback.
+
+A long press on GPIO9 queues a Zigbee factory reset onto the Zigbee task queue. The callback calls `esp_zigbee_factory_reset()`, which forgets the network and restarts the device.
+
+#### Zigbee OTA updates
+
+The OTA implementation is in `components/esp_zigbee_driver/zigbee_ota.c`. It uses the OTA upgrade client progress callbacks to:
+
+1. Open the next ESP-IDF OTA partition and create an OTA file parser.
+1. Parse the Zigbee OTA container and write the upgrade-image element to the inactive partition.
+1. Validate and mark the image for boot by setting the OTA boot partition.
+1. Restart the ESP32-C6 after a successful finish callback.
+
+The OTA client block size is 223 bytes, with an OTA download block size selected for the Zigbee network. The client advertises manufacturer ID `0x131B`, image type `0x0001`, and `ZB_OTA_FILE_VERSION` from `zigbee_ota.h`.
+
 ### Home-Assistant integration
 
 By adding an External Converter `.mjs` it is possible to effectively integrate the _Grid Energy Meter_ on _Home-Assistant_.
